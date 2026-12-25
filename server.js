@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { Room } from './lib/room.js';
 
-const FILES = new Set(['index.html', 'style.css', 'main.js', 'raster.js', 'sound.js', 'favicon.svg']);
+const FILES = new Set(['index.html', 'style.css', 'main.js', 'raster.js', 'sound.js', 'favicon.svg', 'googleb54d7477fb1bff26.html']);
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml' };
 const LETTERS = 'BCDFGHJKLMNPQRSTVWXZ'; // no vowels, so codes don't spell things
 const MAX_ROOMS = 2000;
