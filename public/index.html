@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WhatTheSketch</title>
+  <meta name="description" content="Draw badly, guess quickly. A free multiplayer drawing game with no sign-up.">
+  <link rel="icon" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Shantell+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main id="home">
+    <h1>WhatThe<span>Sketch</span></h1>
+    <form id="join-form" class="paper">
+      <div class="who">
+        <button type="button" id="avatar" class="avatar big" aria-label="Change your face" title="Click for a new face"></button>
+        <label>Your name
+          <input id="name" maxlength="16" autocomplete="nickname" placeholder="Mystery Artist">
+        </label>
+      </div>
+      <p id="invite" hidden>You're invited to room <b id="invite-code"></b></p>
+      <button class="primary" id="main-btn" type="submit">Play online</button>
+      <button type="button" id="create-btn">Create a private room</button>
+      <div class="code-row">
+        <label for="code">Have a code?</label>
+        <input id="code" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <button type="button" id="code-btn">Join</button>
+      </div>
+      <p id="home-error" class="error" role="alert"></p>
+    </form>
+  </main>
+
+  <main id="game" hidden>
+    <header class="paper">
+      <div id="timer" aria-label="Seconds left"></div>
+      <div id="round"></div>
+      <div id="word"></div>
+      <button id="copy-link" title="Copy invite link"></button>
+      <button id="leave">Leave</button>
+    </header>
+    <ol id="players" class="paper" aria-label="Players"></ol>
+    <section id="stage">
+      <div id="board">
+        <canvas id="canvas" width="800" height="600" aria-label="Drawing"></canvas>
+        <div id="cursor" hidden></div>
+        <div id="overlay" hidden></div>
+      </div>
+      <form id="lobby" class="paper" hidden>
+        <h2 id="lobby-title"></h2>
+        <p id="lobby-note"></p>
+        <fieldset id="settings">
+          <div class="grid">
+            <label>Rounds <select data-key="rounds"></select></label>
+            <label>Draw time <select data-key="drawTime"></select></label>
+            <label>Max players <select data-key="maxPlayers"></select></label>
+            <label>Letter hints <select data-key="hints"></select></label>
+          </div>
+          <label id="custom-label">Your own words, separated by commas or new lines
+            <textarea id="custom" rows="3" placeholder="inside jokes, your teacher, that one vacation"></textarea>
+          </label>
+          <label class="check"><input type="checkbox" id="custom-only"> Only use my words</label>
+          <p id="custom-count"></p>
+        </fieldset>
+        <button class="primary" id="start" type="submit">Start game</button>
+      </form>
+      <div id="tools" class="paper" hidden>
+        <div id="colors" role="group" aria-label="Colors"></div>
+        <div id="sizes" role="group" aria-label="Brush size"></div>
+        <div id="modes" role="group" aria-label="Tools">
+          <button data-tool="brush" title="Brush (B)">Brush</button>
+          <button data-tool="fill" title="Bucket (F)">Bucket</button>
+          <button data-tool="eraser" title="Eraser (E)">Eraser</button>
+          <button id="undo" title="Undo (Ctrl/Cmd+Z)">Undo</button>
+          <button id="clear" title="Clear everything">Clear</button>
+        </div>
+      </div>
+    </section>
+    <section id="chat" class="paper" aria-label="Chat and guesses">
+      <div id="log" role="log"></div>
+      <form id="chat-form">
+        <input id="chat-input" maxlength="120" autocomplete="off" aria-label="Type a guess or message">
+        <button type="submit">Send</button>
+      </form>
+    </section>
+  </main>
+  <div id="toast" role="status" hidden></div>
+  <script type="module" src="/main.js"></script>
+</body>
+</html>
