@@ -7,6 +7,8 @@ A free multiplayer draw-and-guess game. No accounts: type a name and play.
 - Letter blanks with hints that appear as time runs down
 - Brush, bucket, eraser, undo, 26 colors, 5 sizes
 - Live chat that doubles as the guess box
+- Click your own name in the player list to change it
+- Sound effects, with a mute button
 - About 6,300 built-in words, plus your own custom words in private rooms
 
 ## Run it

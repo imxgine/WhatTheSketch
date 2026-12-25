@@ -177,6 +177,23 @@ test('chat spam is limited, and the sender is told', async (t) => {
   assert.equal(b.log.filter((m) => /^spam/.test(m.text)).length, 6);
 });
 
+test('renaming works, stays unique, and cannot leak the word', async (t) => {
+  const { trio } = await setup(t, { second: 200 });
+  const all = await trio();
+  const nameOf = (c) => all[1].state.players.find((p) => p.id === c.state.you).name;
+  all[0].send({ t: 'rename', name: '  Zed  ' });
+  await all[1].until('rename', () => nameOf(all[0]) === 'Zed');
+  all[2].send({ t: 'rename', name: 'zed' });
+  await all[1].until('unique rename', () => nameOf(all[2]) === 'zed 2');
+  const { drawer, guessers, word } = await begin(all);
+  const before = nameOf(drawer);
+  drawer.send({ t: 'rename', name: word });
+  await drawer.until('refusal', (c) => c.saw('err', (m) => /after this turn/.test(m.msg)));
+  assert.equal(nameOf(drawer), before);
+  guessers[0].send({ t: 'rename', name: 'Guesser' });
+  await all[1].until('guesser rename', () => nameOf(guessers[0]) === 'Guesser');
+});
+
 test('garbage input does not crash the server', async (t) => {
   const { trio } = await setup(t);
   const [a, b] = await trio();

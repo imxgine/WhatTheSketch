@@ -149,3 +149,14 @@ h1 span { color: var(--pencil); }
   #tools { width: 100%; padding: 8px 4px; }
   #modes button { padding: .45em .5em; font-size: .92rem; }
 }
+/* your own name is a button */
+#players button.name { display: block; max-width: 100%; margin: 0; padding: 0; border: 0; background: none; opacity: 1; font-size: 1rem; text-align: left; }
+#players button.name::after { content: " ✎"; color: var(--soft); font-weight: 400; }
+#players button.name:hover { color: #2459a8; }
+#players input { padding: 0 .3em; }
+#mute { padding: .45em .6em; }
+@media (max-width: 600px) {
+  #game header { gap: 6px; padding: 6px 8px; }
+  #game header button { padding: .3em .45em; font-size: .82rem; }
+  #round { font-size: .82rem; }
+}

@@ -1,4 +1,5 @@
 import { Raster, W, H } from '/raster.js';
+import { isMuted, play, toggleMute } from '/sound.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
@@ -76,6 +77,7 @@ function goHome(message = '') {
   old?.close();
   retries = 0;
   stroke = null;
+  renaming = false;
   try { sessionStorage.removeItem('wts-room'); } catch { /* private mode */ }
   history.replaceState(null, '', '/');
   showInvite('');
@@ -86,7 +88,7 @@ function goHome(message = '') {
 
 function receive(msg) {
   if (msg.t === 'state') return onState(msg);
-  if (msg.t === 'draw') { art.apply(msg.op); return repaint(); }
+  if (msg.t === 'draw') { art.apply(msg.op); drawSound(msg.op); return repaint(); }
   if (msg.t === 'ops') { stroke = null; art.load(msg.ops); return repaint(); }
   if (msg.t === 'chat') return addChat(msg);
   if (msg.t === 'kicked') return goHome('You were kicked from the room.');
@@ -102,7 +104,7 @@ const ranked = () => [...state.players].sort((a, b) => b.score - a.score);
 const place = (p) => 1 + state.players.filter((q) => q.score > p.score).length;
 
 function onState(next) {
-  const first = !state, before = state?.phase;
+  const prev = state, first = !state, before = state?.phase;
   state = next;
   retries = 0;
   deadline = next.left ? performance.now() + next.left : 0;
@@ -122,7 +124,26 @@ function onState(next) {
   renderPlayers();
   renderStage();
   tick();
+  if (prev) stateSounds(prev, next);
 }
+
+function stateSounds(prev, next) {
+  const mine = next.drawerId === next.you;
+  if (prev.phase !== next.phase) {
+    if (next.phase === 'choosing' && mine) play('yourTurn');
+    if (next.phase === 'drawing') play('start');
+    if (next.phase === 'over') play('win');
+    if (next.phase === 'reveal' && next.result) play(next.result.reason === 'Everyone got it' ? 'allGuessed' : 'timeUp');
+    return;
+  }
+  const newlyRight = next.players.filter((p) => p.guessed && !prev.players.find((q) => q.id === p.id)?.guessed);
+  if (newlyRight.length) return play(newlyRight.some((p) => p.id === next.you) ? 'correct' : 'otherCorrect');
+  const shown = (s) => s.mask?.filter(Boolean).length ?? 0;
+  if (shown(next) > shown(prev)) play('hint');
+  if (next.players.length > prev.players.length) play('join');
+  if (next.players.length < prev.players.length) play('leave');
+}
+const drawSound = (op) => { if (op.k === 'fill' || op.k === 'clear') play(op.k); };
 
 function renderHeader() {
   const { phase, round, settings, word, mask, code } = state;
@@ -141,12 +162,15 @@ function renderHeader() {
 }
 
 function renderPlayers() {
+  if (renaming) return; // don't wipe the box while someone is typing in it
   $('players').replaceChildren(...ranked().map((p) => {
     const role = p.id === state.drawerId ? 'drawing' : p.id === state.hostId ? 'host' : '';
     const li = el('li', { className: `${p.guessed ? 'guessed' : ''} ${p.connected ? '' : 'away'}` },
       face(p.avatar),
       el('div', { className: 'info' },
-        el('div', { className: `name ${p.id === state.you ? 'me' : ''}`, textContent: p.name, title: p.name }),
+        p.id === state.you
+          ? el('button', { className: 'name me', textContent: p.name, title: 'Change your name', ariaLabel: `${p.name} (you). Change your name`, onclick: startRename })
+          : el('div', { className: 'name', textContent: p.name, title: p.name }),
         el('small', { textContent: [`${p.score} pts`, p.connected ? role : 'reconnecting'].filter(Boolean).join(', ') })));
     if (p.id !== state.you) {
       li.append(el('button', { textContent: 'Kick', ariaLabel: `Kick ${p.name}`, onclick: () => {
@@ -155,6 +179,34 @@ function renderPlayers() {
     }
     return li;
   }));
+}
+
+let renaming = false;
+function startRename(e) {
+  const old = me().name;
+  const box = el('input', { value: old, maxLength: 16, ariaLabel: 'Your new name', autocomplete: 'off' });
+  const finish = (keep) => {
+    if (!renaming) return;
+    renaming = false;
+    const name = box.value.trim();
+    if (keep && name && name !== old) {
+      send({ t: 'rename', name });
+      save(localStorage, 'wts-name', name);
+      if (joinMsg) joinMsg.name = name;
+      $('name').value = name;
+    }
+    if (state) renderPlayers();
+  };
+  box.onkeydown = (k) => {
+    if (k.isComposing) return;
+    if (k.key === 'Enter') finish(true);
+    if (k.key === 'Escape') finish(false);
+  };
+  box.onblur = () => finish(true);
+  renaming = true;
+  e.currentTarget.replaceWith(box);
+  box.focus();
+  box.select();
 }
 
 function renderStage() {
@@ -220,15 +272,18 @@ function overView() {
 
 function tick() {
   if (!state) return;
+  const shown = $('timer').textContent;
   const left = deadline ? Math.max(0, Math.ceil((deadline - performance.now()) / 1000)) : null;
   $('timer').hidden = left === null;
   $('timer').textContent = left ?? '';
   $('timer').classList.toggle('low', state.phase === 'drawing' && left !== null && left <= 10);
+  if (state.phase === 'drawing' && left > 0 && left <= 10 && String(left) !== shown) play('tick');
 }
 setInterval(tick, 250);
 
 // ---------- chat ----------
 function addChat({ kind, from, text }) {
+  if (kind === 'close') play('close');
   const log = $('log'), stick = log.scrollHeight - log.scrollTop - log.clientHeight < 60;
   const line = el('p', { className: kind ?? '' });
   if (from) line.append(el('b', { textContent: `${from}: ` }));
@@ -285,7 +340,7 @@ function setTool(t) {
 for (const b of document.querySelectorAll('[data-tool]')) b.onclick = () => setTool(b.dataset.tool);
 setTool('brush');
 
-const act = (op) => { art.apply(op); repaint(); send({ t: 'draw', op }); };
+const act = (op) => { art.apply(op); drawSound(op); repaint(); send({ t: 'draw', op }); };
 const undo = () => { if (isDrawing() && !stroke && art.ops.length) act({ k: 'undo' }); };
 $('undo').onclick = undo;
 $('clear').onclick = () => { if (isDrawing() && !stroke && art.ops.length) act({ k: 'clear' }); }; // undo brings it back
@@ -383,6 +438,12 @@ $('code-btn').onclick = joinCode;
 $('avatar').onclick = () => { avatar = randomFace(); save(localStorage, 'wts-face', avatar); showFace(); };
 const showFace = () => $('avatar').replaceChildren(face(avatar).firstChild);
 showFace();
+const showMute = () => {
+  $('mute').textContent = isMuted() ? '🔇' : '🔊';
+  $('mute').title = $('mute').ariaLabel = isMuted() ? 'Turn sound on' : 'Turn sound off';
+};
+$('mute').onclick = () => { toggleMute(); showMute(); play('join'); };
+showMute();
 $('leave').onclick = () => { send({ t: 'leave' }); goHome(); };
 $('copy-link').onclick = async () => {
   const link = `${location.origin}/${state.code}`;

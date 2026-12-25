@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { Room } from './lib/room.js';
 
-const FILES = new Set(['index.html', 'style.css', 'main.js', 'raster.js', 'favicon.svg']);
+const FILES = new Set(['index.html', 'style.css', 'main.js', 'raster.js', 'sound.js', 'favicon.svg']);
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml' };
 const LETTERS = 'BCDFGHJKLMNPQRSTVWXZ'; // no vowels, so codes don't spell things
 const MAX_ROOMS = 2000;
@@ -61,6 +61,7 @@ export function createGameServer({ times, chatLimit = [6, 1.5] } = {}) {
     let room = null, player = null;
     const allow = limiter(120, 80);     // any message
     const allowChat = limiter(...chatLimit); // chat lines: burst, per second
+    const allowRename = limiter(3, 0.2);
     const send = (msg) => ws.readyState === 1 && ws.send(JSON.stringify(msg));
     ws.isAlive = true;
     ws.on('pong', () => { ws.isAlive = true; });
@@ -87,6 +88,9 @@ export function createGameServer({ times, chatLimit = [6, 1.5] } = {}) {
         case 'chat':
           if (allowChat()) return room.chat(player, msg.text ?? '');
           return send({ t: 'chat', kind: 'close', text: 'Slow down a little! That message was not sent.' });
+        case 'rename':
+          if (allowRename()) return room.rename(player, cleanName(msg.name));
+          return send({ t: 'err', msg: 'Too many name changes. Try again in a few seconds.' });
         case 'choose': return room.choose(player, msg.i);
         case 'settings': return room.updateSettings(player, msg.s);
         case 'start': return room.requestStart(player);
