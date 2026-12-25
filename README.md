@@ -2,6 +2,10 @@
 
 A free multiplayer draw-and-guess game. No accounts: type a name and play.
 
+**I made a website for it, so you can play right now: https://whatthesketch.onrender.com**
+
+(If nobody has played in a while, the site can take up to a minute to wake up.)
+
 - Online games with strangers, or private rooms with a 4-letter code and invite link
 - Everyone draws once per round; faster guesses score more, and artists score when people guess
 - Letter blanks with hints that appear as time runs down
